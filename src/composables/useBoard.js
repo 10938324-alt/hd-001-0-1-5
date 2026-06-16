@@ -22,6 +22,7 @@ export function useBoard() {
     const profileContact = state.profile.contact.trim().toLowerCase()
     if (!profileName && !profileContact) return false
     return state.registrations.some((item) => {
+      if (item.activityId !== activityId) return false
       const name = item.name.trim().toLowerCase()
       const contact = item.contact.trim().toLowerCase()
       return (
