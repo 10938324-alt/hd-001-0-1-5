@@ -102,6 +102,29 @@ const seedReviews = [
   },
 ]
 
+const messageTypes = ['集合提醒', '评价提醒']
+
+const seedMessages = [
+  {
+    id: 'msg-seed-1',
+    type: '集合提醒',
+    activityId: 'act-seed-3',
+    activityTitle: '城市漫读分享会',
+    content: '你报名的「城市漫读分享会」将在 2 小时后开始，请准时到达集合地点。',
+    isRead: true,
+    createdAt: '2026-06-10T17:00:00.000Z',
+  },
+  {
+    id: 'msg-seed-2',
+    type: '评价提醒',
+    activityId: 'act-seed-3',
+    activityTitle: '城市漫读分享会',
+    content: '「城市漫读分享会」已结束，快来分享你的活动体验吧！',
+    isRead: false,
+    createdAt: '2026-06-10T21:30:00.000Z',
+  },
+]
+
 const defaultState = {
   profile: {
     name: '',
@@ -111,6 +134,8 @@ const defaultState = {
   registrations: seedRegistrations,
   favorites: ['act-seed-1'],
   reviews: seedReviews,
+  messages: seedMessages,
+  generatedMessageKeys: [],
 }
 
 function clone(value) {
@@ -163,4 +188,13 @@ export function createReview(activityId, payload) {
   }
 }
 
-export { activityTypes, statuses }
+export function createMessage(payload) {
+  return {
+    id: createId('msg'),
+    isRead: false,
+    createdAt: new Date().toISOString(),
+    ...payload,
+  }
+}
+
+export { activityTypes, statuses, messageTypes }

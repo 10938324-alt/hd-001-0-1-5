@@ -1,7 +1,8 @@
 <script setup>
-import { computed, reactive, ref } from 'vue'
+import { computed, nextTick, reactive, ref } from 'vue'
 import ActivityCard from './components/ActivityCard.vue'
 import ActivityForm from './components/ActivityForm.vue'
+import MessageCenter from './components/MessageCenter.vue'
 import { activityTypes } from './services/activityStore'
 import { useBoard } from './composables/useBoard'
 import { formatDateTime } from './utils/date'
@@ -11,6 +12,8 @@ const {
   registrationsByActivity,
   rankedActivities,
   myJoinedActivities,
+  sortedMessages,
+  unreadMessageCount,
   addActivity,
   updateActivityStatus,
   addRegistration,
@@ -18,6 +21,8 @@ const {
   addReview,
   getActivityMeta,
   getReviews,
+  markMessageAsRead,
+  markAllMessagesAsRead,
 } = useBoard()
 
 const activeView = ref('activities')
@@ -26,6 +31,8 @@ const filters = reactive({
   type: '全部',
   area: '',
 })
+const highlightedActivityId = ref(null)
+const activityCardRefs = ref({})
 
 const filteredActivities = computed(() => {
   return state.activities.filter((activity) => {
@@ -64,6 +71,21 @@ function onCreate(payload) {
   activeView.value = 'activities'
   flash('活动已发布')
 }
+
+async function openActivityDetail(activityId) {
+  activeView.value = 'activities'
+  filters.type = '全部'
+  filters.area = ''
+  highlightedActivityId.value = activityId
+  await nextTick()
+  const cardEl = activityCardRefs.value[activityId]
+  if (cardEl) {
+    cardEl.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }
+  window.setTimeout(() => {
+    highlightedActivityId.value = null
+  }, 3000)
+}
 </script>
 
 <template>
@@ -77,6 +99,10 @@ function onCreate(payload) {
         <button :class="{ active: activeView === 'activities' }" @click="activeView = 'activities'">活动</button>
         <button :class="{ active: activeView === 'publish' }" @click="activeView = 'publish'">发布</button>
         <button :class="{ active: activeView === 'rank' }" @click="activeView = 'rank'">排行</button>
+        <button :class="{ active: activeView === 'messages' }" @click="activeView = 'messages'">
+          消息
+          <span v-if="unreadMessageCount" class="nav-badge">{{ unreadMessageCount }}</span>
+        </button>
         <button :class="{ active: activeView === 'mine' }" @click="activeView = 'mine'">我的</button>
       </nav>
     </header>
@@ -112,6 +138,8 @@ function onCreate(payload) {
         <ActivityCard
           v-for="activity in filteredActivities"
           :key="activity.id"
+          :ref="(el) => { if (el) activityCardRefs[activity.id] = el.$el || el }"
+          :class="{ 'card-highlight': highlightedActivityId === activity.id }"
           :activity="activity"
           :meta="getActivityMeta(activity)"
           :registrations="registrationsByActivity[activity.id] || []"
@@ -123,6 +151,16 @@ function onCreate(payload) {
         />
         <p v-if="!filteredActivities.length" class="empty panel">没有匹配的活动</p>
       </section>
+    </section>
+
+    <section v-else-if="activeView === 'messages'" class="single-column">
+      <MessageCenter
+        :messages="sortedMessages"
+        :unread-count="unreadMessageCount"
+        @open-activity="openActivityDetail"
+        @mark-read="markMessageAsRead"
+        @mark-all-read="markAllMessagesAsRead"
+      />
     </section>
 
     <section v-else-if="activeView === 'publish'" class="single-column">
